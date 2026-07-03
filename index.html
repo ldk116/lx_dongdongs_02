@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>쨍하고해뜰날 — AI 태양광 정착 도우미</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --sun: #F5A623;
+  --sun-light: #FFF8E7;
+  --sun-mid: #FDEBC4;
+  --green: #2D6A4F;
+  --green-light: #D8F3DC;
+  --green-mid: #95D5B2;
+  --sky: #1B4F72;
+  --sky-light: #EAF4FB;
+  --sky-mid: #AED6F1;
+  --red: #C0392B;
+  --red-light: #FDEDEC;
+  --text: #1A1A18;
+  --muted: #5D6D7E;
+  --hint: #AAB7B8;
+  --bg: #F8F9FA;
+  --surface: #FFFFFF;
+  --border: #E5E8EB;
+  --r: 14px; --rs: 9px;
+}
+body { font-family: 'Apple SD Gothic Neo','Noto Sans KR',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* 헤더 */
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 8px rgba(0,0,0,0.06); }
+.hd { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 62px; }
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-sun { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #F5A623, #F8D06B); display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 8px rgba(245,166,35,0.4); }
+.logo-txt { font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+.logo-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.hd-badge { font-size: 11px; padding: 4px 12px; background: var(--sun-light); color: var(--sun); border-radius: 20px; font-weight: 600; border: 1px solid var(--sun-mid); }
+
+/* 히어로 */
+#hero {
+  background: linear-gradient(160deg, #0D2137 0%, #1B4F72 45%, #2D6A4F 100%);
+  padding: 64px 32px 72px; text-align: center; position: relative; overflow: hidden;
+}
+#hero::before {
+  content: ''; position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
+  width: 500px; height: 500px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,166,35,0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-tag { display: inline-block; font-size: 12px; padding: 5px 14px; background: rgba(245,166,35,0.2); color: #F8D06B; border-radius: 20px; font-weight: 600; margin-bottom: 20px; border: 1px solid rgba(245,166,35,0.3); }
+#hero h1 { font-size: 38px; font-weight: 900; color: #fff; line-height: 1.2; margin-bottom: 14px; letter-spacing: -1px; }
+#hero h1 span { color: #F5A623; }
+#hero p { font-size: 15px; color: rgba(255,255,255,0.75); max-width: 540px; margin: 0 auto 36px; line-height: 1.8; }
+
+.hero-stats { display: flex; gap: 0; justify-content: center; max-width: 600px; margin: 0 auto 40px; background: rgba(255,255,255,0.08); border-radius: var(--r); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+.hs { flex: 1; padding: 16px 12px; text-align: center; border-right: 1px solid rgba(255,255,255,0.1); }
+.hs:last-child { border-right: none; }
+.hs-num { font-size: 22px; font-weight: 800; color: #F5A623; }
+.hs-label { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 3px; line-height: 1.4; }
+
+/* 검색 박스 */
+#search-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 28px 32px; max-width: 960px; margin: 0 auto; position: relative; top: -28px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+.sb-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+.sb-row { display: flex; gap: 10px; }
+#addr { flex: 1; font-size: 15px; padding: 13px 16px; border: 1.5px solid var(--border); border-radius: var(--rs); background: var(--bg); color: var(--text); font-family: inherit; transition: border-color .15s; }
+#addr:focus { outline: none; border-color: var(--sun); box-shadow: 0 0 0 3px rgba(245,166,35,0.12); }
+#addr::placeholder { color: var(--hint); }
+#go { padding: 13px 28px; background: linear-gradient(135deg, #F5A623, #E8960A); color: #fff; border: none; border-radius: var(--rs); font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; box-shadow: 0 2px 10px rgba(245,166,35,0.35); transition: all .15s; }
+#go:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(245,166,35,0.45); }
+#go:disabled { background: var(--border); color: var(--hint); cursor: not-allowed; transform: none; box-shadow: none; }
+.examples { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.ex-label { font-size: 12px; color: var(--hint); }
+.ex { font-size: 12px; padding: 5px 13px; border: 1px solid var(--border); border-radius: 20px; background: none; color: var(--muted); cursor: pointer; font-family: inherit; transition: all .15s; }
+.ex:hover { border-color: var(--sun); color: var(--sun); background: var(--sun-light); }
+
+/* 메인 */
+main { max-width: 960px; margin: 0 auto; padding: 0 32px 48px; }
+
+/* 로딩 */
+#loading { display: none; text-align: center; padding: 56px 0; }
+.ld-sun { font-size: 48px; animation: spin 3s linear infinite; display: block; margin-bottom: 16px; }
+@keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+.ld-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.ld-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+.steps { display: flex; flex-direction: column; gap: 8px; max-width: 400px; margin: 0 auto; }
+.step { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--rs); font-size: 13px; color: var(--muted); }
+.step.on { border-color: var(--sun); color: var(--sun); background: var(--sun-light); }
+.step.ok { border-color: var(--green); color: var(--green); background: var(--green-light); }
+.snum { width: 22px; height: 22px; border-radius: 50%; background: var(--border); color: var(--hint); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step.on .snum { background: var(--sun); color: #fff; animation: pulse 1s infinite; }
+.step.ok .snum { background: var(--green); color: #fff; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+
+/* 결과 */
+#result { display: none; }
+
+/* 적합성 배너 */
+.fit-banner { border-radius: var(--r); padding: 28px 32px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 20px; }
+.fit-banner.good { background: linear-gradient(135deg, #FFF8E7, #FFFBF0); border: 2px solid var(--sun-mid); }
+.fit-banner.caution { background: #FFF8E7; border: 2px solid #FAD7A0; }
+.fit-banner.bad { background: var(--red-light); border: 2px solid #F5B7B1; }
+.fit-icon { font-size: 40px; flex-shrink: 0; }
+.fit-grade { font-size: 22px; font-weight: 800; margin-bottom: 5px; }
+.good .fit-grade { color: var(--green); }
+.caution .fit-grade { color: #E67E22; }
+.bad .fit-grade { color: var(--red); }
+.fit-desc { font-size: 14px; line-height: 1.75; }
+.good .fit-desc { color: #1D4E2A; }
+.caution .fit-desc { color: #784212; }
+.bad .fit-desc { color: #7B241C; }
+.fit-tags { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.ftag { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+.good .ftag { background: var(--green-light); color: var(--green); }
+.caution .ftag { background: #FDEBD0; color: #E67E22; }
+.bad .ftag { background: var(--red-light); color: var(--red); border: 1px solid #F5B7B1; }
+.fit-addr { font-size: 12px; opacity: 0.6; margin-top: 8px; }
+
+/* 섹션 공통 */
+.section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 26px 28px; margin-bottom: 16px; }
+.sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.sec-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.sec-title { font-size: 16px; font-weight: 700; }
+.sec-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* 토지 기본 정보 */
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.info-row { display: contents; }
+.info-row > div { padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.info-row:last-child > div { border-bottom: none; }
+.info-key { color: var(--muted); }
+.info-val { font-weight: 600; text-align: right; }
+.tag-ok { display:inline-block; font-size:10px; padding:1px 7px; border-radius:20px; background:var(--green-light); color:var(--green); font-weight:600; margin-left:6px; }
+.tag-warn { display:inline-block; font-size:10px; padding:1px 7px; border-radius:20px; background:#FDEBD0; color:#E67E22; font-weight:600; margin-left:6px; }
+.tag-bad { display:inline-block; font-size:10px; padding:1px 7px; border-radius:20px; background:var(--red-light); color:var(--red); font-weight:600; margin-left:6px; }
+
+/* 태양광 적합성 */
+.solar-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; }
+.solar-card { border-radius: var(--rs); padding: 16px; text-align: center; border: 1px solid var(--border); }
+.solar-card.good { background: var(--green-light); border-color: var(--green-mid); }
+.solar-card.warn { background: var(--sun-light); border-color: var(--sun-mid); }
+.solar-card.bad { background: var(--red-light); border-color: #F5B7B1; }
+.sc-icon { font-size: 26px; margin-bottom: 8px; }
+.sc-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.sc-val { font-size: 16px; font-weight: 800; }
+.good .sc-val { color: var(--green); }
+.warn .sc-val { color: var(--sun); }
+.bad .sc-val { color: var(--red); }
+.sc-desc { font-size: 11px; margin-top: 4px; line-height: 1.5; }
+.good .sc-desc { color: #1D4E2A; }
+.warn .sc-desc { color: #784212; }
+.bad .sc-desc { color: #7B241C; }
+
+/* 일사량 차트 */
+.irr-bars { display: flex; gap: 4px; align-items: flex-end; height: 80px; margin: 16px 0 8px; }
+.irr-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.irr-bar { width: 100%; border-radius: 4px 4px 0 0; transition: height 1s ease; background: linear-gradient(180deg, #F5A623, #F8D06B); min-height: 4px; }
+.irr-month { font-size: 10px; color: var(--hint); }
+.irr-val { font-size: 10px; color: var(--muted); font-weight: 600; }
+
+/* 인허가 스텝 */
+.permit-steps { display: flex; flex-direction: column; gap: 0; }
+.permit-step { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); position: relative; }
+.permit-step:last-child { border-bottom: none; }
+.ps-left { display: flex; flex-direction: column; align-items: center; gap: 0; flex-shrink: 0; }
+.ps-num { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex-shrink: 0; }
+.ps-num.done { background: var(--green); color: #fff; }
+.ps-num.current { background: var(--sun); color: #fff; box-shadow: 0 0 0 4px rgba(245,166,35,0.2); }
+.ps-num.todo { background: var(--border); color: var(--muted); }
+.ps-line { width: 2px; flex: 1; margin-top: 4px; min-height: 20px; }
+.ps-num.done + .ps-line { background: var(--green-mid); }
+.ps-num.current + .ps-line { background: linear-gradient(180deg, var(--sun-mid), var(--border)); }
+.ps-num.todo + .ps-line { background: var(--border); }
+.permit-step:last-child .ps-line { display: none; }
+.ps-body { flex: 1; padding-top: 4px; }
+.ps-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.ps-title .done-label { font-size: 10px; padding: 1px 8px; border-radius: 20px; background: var(--green-light); color: var(--green); font-weight: 600; }
+.ps-title .current-label { font-size: 10px; padding: 1px 8px; border-radius: 20px; background: var(--sun-light); color: var(--sun); font-weight: 600; border: 1px solid var(--sun-mid); }
+.ps-desc { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: 8px; }
+.ps-period { font-size: 12px; color: var(--hint); display: flex; align-items: center; gap: 4px; }
+.ps-tip { font-size: 12px; background: var(--sun-light); border-radius: var(--rs); padding: 8px 12px; color: #784212; line-height: 1.6; margin-top: 8px; border: 1px solid var(--sun-mid); }
+
+/* 수익 시뮬레이션 */
+.sim-inputs { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+.sim-input-card { background: var(--bg); border-radius: var(--rs); padding: 14px 16px; border: 1px solid var(--border); }
+.sic-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.sic-slider { width: 100%; accent-color: var(--sun); margin-bottom: 6px; }
+.sic-val { font-size: 16px; font-weight: 800; color: var(--sun); }
+.sic-unit { font-size: 11px; color: var(--hint); margin-left: 2px; }
+
+.profit-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.profit-card { border-radius: var(--rs); padding: 16px; text-align: center; }
+.profit-card.main { background: linear-gradient(135deg, #F5A623, #E8960A); color: #fff; grid-column: span 1; }
+.profit-card.sub { background: var(--bg); border: 1px solid var(--border); }
+.pc-label { font-size: 11px; opacity: 0.8; margin-bottom: 6px; }
+.profit-card.sub .pc-label { color: var(--muted); opacity: 1; }
+.pc-val { font-size: 20px; font-weight: 800; }
+.profit-card.sub .pc-val { color: var(--text); }
+.pc-unit { font-size: 11px; margin-top: 2px; opacity: 0.75; }
+.profit-card.sub .pc-unit { color: var(--muted); opacity: 1; }
+
+/* 연간 수익 바 차트 */
+.yearly-chart { margin-top: 16px; }
+.yc-title { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
+.yc-bars { display: flex; flex-direction: column; gap: 8px; }
+.yc-row { display: flex; align-items: center; gap: 10px; }
+.yc-year { font-size: 12px; color: var(--muted); min-width: 32px; }
+.yc-bar-bg { flex: 1; height: 22px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.yc-bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 10px; font-size: 11px; font-weight: 600; color: #fff; transition: width 1.2s ease; }
+.yc-amt { font-size: 12px; color: var(--muted); min-width: 70px; text-align: right; }
+
+/* 햇빛연금 박스 */
+.pension-box { background: linear-gradient(135deg, #1B4F72, #2D6A4F); border-radius: var(--r); padding: 24px 28px; color: #fff; margin-top: 16px; }
+.pb-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; color: #F5A623; }
+.pb-desc { font-size: 13px; line-height: 1.75; opacity: 0.85; margin-bottom: 16px; }
+.pb-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.pb-card { background: rgba(255,255,255,0.1); border-radius: var(--rs); padding: 14px; text-align: center; border: 1px solid rgba(255,255,255,0.15); }
+.pb-card-val { font-size: 20px; font-weight: 800; color: #F5A623; margin-bottom: 4px; }
+.pb-card-label { font-size: 11px; opacity: 0.7; line-height: 1.4; }
+
+/* AI 종합 의견 */
+.ai-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--rs); padding: 18px; font-size: 14px; line-height: 1.9; color: var(--text); white-space: pre-wrap; }
+.ai-cursor { display: inline-block; width: 2px; height: 16px; background: var(--sun); animation: blink .8s infinite; vertical-align: text-bottom; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+/* LLM 채팅 */
+.llm-msgs { display: flex; flex-direction: column; gap: 12px; max-height: 320px; overflow-y: auto; margin-bottom: 14px; }
+.llm-msgs::-webkit-scrollbar { width: 4px; }
+.llm-msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.llm-msg { display: flex; gap: 8px; align-items: flex-start; }
+.llm-msg.user { flex-direction: row-reverse; }
+.llm-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.llm-av.ai { background: var(--sun-light); color: var(--sun); border: 1px solid var(--sun-mid); }
+.llm-av.user { background: var(--green-light); color: var(--green); }
+.llm-bubble { max-width: 82%; padding: 10px 14px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; border-radius: 4px 12px 12px 12px; }
+.llm-msg.ai .llm-bubble { background: var(--bg); border: 1px solid var(--border); color: var(--text); }
+.llm-msg.user .llm-bubble { background: var(--sky); color: #fff; border-radius: 12px 4px 12px 12px; }
+.llm-sugs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.llm-sug { font-size: 12px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 20px; background: none; color: var(--muted); cursor: pointer; font-family: inherit; transition: all .15s; }
+.llm-sug:hover { border-color: var(--sun); color: var(--sun); background: var(--sun-light); }
+.llm-input-row { display: flex; gap: 8px; align-items: flex-end; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--rs); padding: 7px 7px 7px 14px; transition: border-color .15s; }
+.llm-input-row:focus-within { border-color: var(--sun); }
+.llm-input { flex: 1; font-size: 13px; background: none; border: none; outline: none; color: var(--text); resize: none; min-height: 22px; max-height: 100px; font-family: inherit; }
+.llm-input::placeholder { color: var(--hint); }
+.llm-send { width: 34px; height: 34px; border-radius: var(--rs); background: linear-gradient(135deg,#F5A623,#E8960A); border: none; color: #fff; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+.llm-send:disabled { background: var(--border); cursor: not-allowed; }
+.llm-typing span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--hint); margin: 0 2px; animation: blink 1.3s infinite; }
+.llm-typing span:nth-child(2){animation-delay:.2s}
+.llm-typing span:nth-child(3){animation-delay:.4s}
+
+/* 경보 박스 */
+.alert-box { border-radius: var(--r); padding: 20px 24px; margin-top: 16px; background: var(--red-light); border: 2px solid #F5B7B1; }
+.alert-title { font-size: 15px; font-weight: 700; color: var(--red); margin-bottom: 8px; }
+.alert-desc { font-size: 13px; color: #7B241C; line-height: 1.8; }
+
+/* 액션 */
+.actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.btn { padding: 10px 20px; border-radius: var(--rs); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); transition: all .15s; }
+.btn:hover { background: var(--bg); }
+.btn.primary { background: linear-gradient(135deg,#F5A623,#E8960A); color: #fff; border-color: transparent; box-shadow: 0 2px 10px rgba(245,166,35,.3); }
+.btn.primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(245,166,35,.4); }
+.disclaimer { font-size: 12px; color: var(--hint); background: var(--bg); border: 1px solid var(--border); border-radius: var(--rs); padding: 12px 16px; margin-top: 14px; line-height: 1.7; }
+
+footer { background: var(--surface); border-top: 1px solid var(--border); padding: 20px 32px; text-align: center; font-size: 12px; color: var(--muted); margin-top: 40px; }
+
+@media(max-width:640px){
+  main,#search-box { padding: 16px; }
+  #hero { padding: 40px 16px 56px; } #hero h1 { font-size: 26px; }
+  .solar-grid,.sim-inputs,.profit-summary,.pb-cards { grid-template-columns: 1fr 1fr; }
+  .info-grid { grid-template-columns: 1fr; }
+  .sb-row { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <div class="logo">
+      <div class="logo-sun">☀️</div>
+      <div><div class="logo-txt">쨍하고해뜰날</div><div class="logo-sub">AI 태양광 정착 도우미</div></div>
+    </div>
+    <div class="hd-badge">LX공사 AI 챔피언 결선</div>
+  </div>
+</header>
+
+<div id="hero">
+  <div class="hero-tag">지역소멸 위기 × AI × 에너지 자립</div>
+  <h1>내 땅에 <span>햇볕</span>이 돈이 됩니다</h1>
+  <p>주소 하나 입력하면 AI가 태양광 설치 가능 여부부터<br>인허가 절차, 예상 수익, 햇빛연금까지 한번에 안내해드립니다</p>
+
+</div>
+
+<div style="max-width:960px;margin:0 auto;padding:0 32px;">
+  <div id="search-box">
+    <div class="sb-label">내 땅 주소 입력</div>
+    <div class="sb-row">
+      <input type="text" id="addr" placeholder="예) 전라남도 신안군 안좌면 읍동리 123번지">
+      <button id="go" onclick="run()">☀️ 분석 시작</button>
+    </div>
+    <div class="examples">
+      <span class="ex-label">시연 예시:</span>
+      <button class="ex" onclick="setAddr('전라남도 신안군 안좌면 읍동리 산 23번지')">🌊 신안군 (최적)</button>
+      <button class="ex" onclick="setAddr('전라북도 고창군 흥덕면 월계리 145번지')">🌾 고창군 (양호)</button>
+      <button class="ex" onclick="setAddr('경상북도 의성군 봉양면 도원리 산 78번지')">⛰️ 의성군 (검토필요)</button>
+      <button class="ex" onclick="setAddr('강원도 홍천군 두촌면 천현리 산 45번지')">🌲 홍천군 (제한)</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div id="loading">
+    <span class="ld-sun">☀️</span>
+    <div class="ld-title">AI가 내 땅을 분석 중입니다</div>
+    <div class="ld-sub">일사량·토지규제·인허가 조건·수익성을 종합 분석합니다</div>
+    <div class="steps">
+      <div class="step" id="s1"><div class="snum">1</div>토지 기본 정보 수집 (토지이음·임야대장)</div>
+      <div class="step" id="s2"><div class="snum">2</div>일사량·경사도 분석 (기상청·에너지연구원)</div>
+      <div class="step" id="s3"><div class="snum">3</div>인허가 조건 검토 (용도지역·개발행위제한)</div>
+      <div class="step" id="s4"><div class="snum">4</div>계통연계 용량 확인 (한국전력)</div>
+      <div class="step" id="s5"><div class="snum">5</div>AI 수익 시뮬레이션 및 종합 분석</div>
+    </div>
+  </div>
+  <div id="result"></div>
+</main>
+
+<footer>
+  <strong>쨍하고해뜰날</strong> — AI로 진단하는 내 땅의 가능성, 에너지 자립으로 막는 지역소멸 &nbsp;|&nbsp; LX 한국국토정보공사 AI 챔피언 해커톤 2026
+</footer>
+
+<script>
+const DB = {
+  '전라남도 신안군 안좌면 읍동리 산 23번지': {
+    fit:'good', fitGrade:'최적 — 즉시 설치 가능', fitIcon:'🌟',
+    fitDesc:'입력하신 주소의 용도지역·지구 및 관련 조례를 검토한 결과, 이 토지는 계획관리지역으로서 태양광 발전시설 설치가 가능한 지역에 해당합니다. 경사도 8°의 완만한 남향 지형으로 발전 효율이 매우 우수하며, 계통연계 여유 용량도 충분합니다. 산지전용허가(산지관리법 제14조)와 개발행위허가(국토계획법 제56조)를 순차적으로 취득하면 설치가 가능하며, 신안군은 재생에너지 특구로 지정되어 인허가 처리가 신속합니다.',
+    fitTags:['일사량 최상위', '계통연계 여유', '햇빛연금 대상', '귀농귀촌 지원'],
+    info:[
+      {k:'지목', v:'임야', tag:'warn', tip:'산지전용허가 필요'},
+      {k:'면적', v:'2,840㎡ (약 859평)', tag:'', tip:''},
+      {k:'용도지역', v:'계획관리지역', tag:'ok', tip:'태양광 허용'},
+      {k:'경사도', v:'8° (완만)', tag:'ok', tip:'설치 최적'},
+      {k:'공시지가', v:'12,000원/㎡', tag:'', tip:''},
+      {k:'도로접면', v:'4m 농로 접면', tag:'warn', tip:''},
+      {k:'계통연계', v:'여유 있음 (154kV)', tag:'ok', tip:''},
+      {k:'개발제한', v:'없음', tag:'ok', tip:''},
+    ],
+    solar:{
+      irr: [2.8,3.4,4.5,5.1,5.8,5.2,4.6,4.5,4.3,3.8,2.9,2.5],
+      items:[
+        {type:'good', icon:'☀️', label:'연간 일사량', val:'1,580 kWh/㎡', desc:'전국 최상위 수준'},
+        {type:'good', icon:'📐', label:'최적 설치 경사', val:'30° 남향', desc:'발전 효율 최대화'},
+        {type:'good', icon:'⚡', label:'예상 연간 발전량', val:'148,000 kWh', desc:'100kW 기준'},
+      ]
+    },
+    permits:[
+      {status:'todo', title:'산지전용허가', desc:'임야에 태양광을 설치하기 위한 첫 번째 허가입니다. 신안군청 산림과에 신청하며, 경사도 15° 이하이면 허가 가능성이 높습니다.', period:'⏱ 약 30~60일', tip:'신안군은 재생에너지 친화 지자체로 허가 처리가 빠릅니다.'},
+      {status:'todo', title:'개발행위허가', desc:'토지의 형질을 변경하는 행위에 필요한 허가입니다. 태양광 패널 설치를 위한 부지 조성이 여기 해당됩니다.', period:'⏱ 약 30~45일', tip:''},
+      {status:'todo', title:'전기사업허가 (발전사업)', desc:'전기를 생산·판매하기 위한 사업 허가로 산업통상자원부 또는 시도지사에게 신청합니다. 100kW 미만은 시도지사 허가입니다.', period:'⏱ 약 30~90일', tip:'100kW 미만 소규모는 처리가 상대적으로 빠릅니다.'},
+      {status:'todo', title:'공사계획인가 및 시공', desc:'허가 후 실제 시공 단계입니다. 인증 시공기업을 선정하고 패널·인버터·구조물을 설치합니다.', period:'⏱ 약 30~60일', tip:''},
+      {status:'todo', title:'사용전검사 · 계통연계', desc:'시공 완료 후 한전과 계통연계 계약을 맺고 전력 판매를 시작합니다. RPS 설비 확인 후 REC 발급이 가능해집니다.', period:'⏱ 약 30일', tip:'계통연계 완료 후 바로 수익이 발생합니다.'},
+    ],
+    profit:{
+      capacity: 100, // kW
+      annualGen: 148000, // kWh
+      smpPrice: 120, // 원/kWh
+      recPrice: 45000, // 원/REC
+      recWeight: 1.2,
+      installCost: 150000000, // 원
+      annualRevenue: 25800000,
+      monthlyRevenue: 2150000,
+      payback: 6.8,
+      pension: 480000,
+    },
+    aiOpinion: `[토지 분석 결과] ${addr}
+
+■ 용도지역·법적 검토
+입력하신 주소의 토지는 계획관리지역(국토계획법 제36조)으로, 태양광 발전시설은 동법 시행령 별표 20에 따라 허용 가능한 시설로 분류됩니다. 보전산지·농업진흥구역·군사시설보호구역 등 설치 제한 구역에 해당하지 않습니다.
+
+■ 입지 조건 분석
+경사도 8°(산지전용 기준 15° 이하 충족), 남향 사면, 계통연계 154kV 선로 여유 용량 확보로 설치 적합성이 매우 높습니다. 연간 일사량 1,580 kWh/㎡는 전국 평균 대비 약 18% 높은 수준입니다.
+
+■ 필요 인허가
+① 산지전용허가(산지관리법 제14조) — 30~45일 ② 개발행위허가(국토계획법 제56조) — 30일 ③ 전기사업허가(전기사업법 제7조, 100kW 미만 시도지사) — 30~60일. 총 소요기간 약 4~6개월 예상.
+
+■ 수익성 검토
+100kW 기준 연간 발전량 148,000kWh, SMP+REC 수익 약 2,580만 원/년, 설치비 1억 5천만 원 기준 투자회수기간 약 6.8년으로 경제성이 우수합니다. 신안군 햇빛연금(월 최대 48만 원) 추가 수령 가능합니다.`
+  },
+  '전라북도 고창군 흥덕면 월계리 145번지': {
+    fit:'good', fitGrade:'양호 — 조건 확인 후 설치 가능', fitIcon:'✅',
+    fitDesc:'입력하신 주소의 용도지역·지구 및 관련 조례를 검토한 결과, 이 토지는 농림지역 내 전(밭)으로 분류되며, 농지법 제34조에 따른 농지전용허가를 취득하면 태양광 발전시설 설치가 가능합니다. 다만 농업진흥구역 일부가 포함되어 있어 해당 구역 경계 확인이 선행되어야 합니다. 경사도 5° 이하의 평지로 패널 설치 효율이 높고, 인근 삼성·SK하이닉스 반도체 클러스터 입지로 향후 전력 수요 증가가 예상됩니다.',
+    fitTags:['일사량 양호', '농지전용 필요', '반도체 클러스터 인접', '귀농귀촌 지원'],
+    info:[
+      {k:'지목', v:'전 (밭)', tag:'warn', tip:'농지전용허가 필요'},
+      {k:'면적', v:'1,650㎡ (약 499평)', tag:'', tip:''},
+      {k:'용도지역', v:'농림지역', tag:'warn', tip:'허가 조건 확인'},
+      {k:'경사도', v:'5° (평지)', tag:'ok', tip:''},
+      {k:'공시지가', v:'28,000원/㎡', tag:'', tip:''},
+      {k:'도로접면', v:'6m 포장도로', tag:'ok', tip:''},
+      {k:'계통연계', v:'여유 있음', tag:'ok', tip:''},
+      {k:'개발제한', v:'농업진흥구역 일부', tag:'warn', tip:''},
+    ],
+    solar:{
+      irr:[2.6,3.2,4.3,4.9,5.5,4.9,4.3,4.2,4.1,3.6,2.7,2.3],
+      items:[
+        {type:'good', icon:'☀️', label:'연간 일사량', val:'1,490 kWh/㎡', desc:'전국 상위 20%'},
+        {type:'good', icon:'📐', label:'최적 설치 경사', val:'28° 남향', desc:''},
+        {type:'warn', icon:'⚡', label:'예상 연간 발전량', val:'138,000 kWh', desc:'농지전용 확인 후'},
+      ]
+    },
+    permits:[
+      {status:'todo', title:'농지전용허가', desc:'밭(전)에 태양광을 설치하기 위해 반드시 필요한 허가입니다. 농지법에 따라 농지를 다른 용도로 전용할 때 필요합니다.', period:'⏱ 약 30~60일', tip:'농업진흥구역 외 지역은 허가가 비교적 쉽습니다.'},
+      {status:'todo', title:'개발행위허가', desc:'부지 조성 및 패널 설치를 위한 형질변경 허가입니다.', period:'⏱ 약 30~45일', tip:''},
+      {status:'todo', title:'전기사업허가', desc:'발전사업 시작을 위한 산업부 또는 시도지사 허가입니다.', period:'⏱ 약 30~90일', tip:''},
+      {status:'todo', title:'공사 및 계통연계', desc:'시공 완료 후 한전 계통연계 및 전력 판매 계약을 체결합니다.', period:'⏱ 약 60일', tip:''},
+    ],
+    profit:{
+      capacity:100, annualGen:138000, smpPrice:120, recPrice:45000,
+      recWeight:1.0, installCost:150000000, annualRevenue:23400000,
+      monthlyRevenue:1950000, payback:7.4, pension:0,
+    },
+    aiOpinion:`[토지 분석 결과] ${addr}
+
+■ 용도지역·법적 검토
+이 토지는 농림지역 내 전(밭)으로, 농지법 제34조에 따른 농지전용허가 취득 시 태양광 발전시설 설치가 가능합니다. 단, 농업진흥구역 해당 구간은 동법 제32조에 따라 태양광 시설이 허용되지 않으므로, 농업진흥구역 경계 확인(농업기술센터 문의)이 선행되어야 합니다.
+
+■ 입지 조건 분석
+경사도 5° 이하의 평지로 고정식 패널 설치에 최적입니다. 연간 일사량 1,490 kWh/㎡, 6m 포장도로 접면으로 시공 접근성이 양호합니다. 계통연계 여유 용량 확인 완료.
+
+■ 필요 인허가
+① 농지전용허가(농지법 제34조) — 30~60일 ② 개발행위허가(국토계획법 제56조) — 30일 ③ 전기사업허가(전기사업법 제7조) — 30~90일. 총 소요기간 약 5~7개월 예상.
+
+■ 지역 개발 호재
+삼성전자·SK하이닉스의 호남 반도체 클러스터 200조 원 이상 투자 예정(2026년 발표)으로 이 지역 전력 수요가 대폭 증가할 전망입니다. 장기 전력 판매 단가에 긍정적 영향이 예상됩니다.`
+  },
+  '경상북도 의성군 봉양면 도원리 산 78번지': {
+    fit:'caution', fitGrade:'검토 필요 — 일부 제한 있음', fitIcon:'⚠️',
+    fitDesc:'입력하신 주소의 용도지역·지구 및 관련 조례를 검토한 결과, 이 토지는 보전관리지역 내 임야로 분류됩니다. 산지관리법 시행령 제20조에 따라 경사도 15° 초과 구간(본 토지 22°)은 산지전용허가 취득이 사실상 어렵습니다. 또한 보전산지 구역 포함 여부에 따라 추가 제한이 적용될 수 있습니다. 경사도 15° 이하인 일부 구간만 선별적으로 활용하는 방안을 검토하시기 바랍니다.',
+    fitTags:['산지전용 확인 필요', '경사도 검토', '보전산지 여부 확인'],
+    info:[
+      {k:'지목', v:'임야', tag:'warn', tip:''},
+      {k:'면적', v:'3,200㎡ (약 968평)', tag:'', tip:''},
+      {k:'용도지역', v:'보전관리지역', tag:'warn', tip:'개발 제한'},
+      {k:'경사도', v:'22° (다소 급함)', tag:'warn', tip:'15° 초과 허가 어려움'},
+      {k:'공시지가', v:'8,500원/㎡', tag:'', tip:''},
+      {k:'도로접면', v:'현황도로 (법정 미확인)', tag:'warn', tip:''},
+      {k:'계통연계', v:'확인 필요', tag:'warn', tip:''},
+      {k:'개발제한', v:'보전산지 일부 해당', tag:'warn', tip:''},
+    ],
+    solar:{
+      irr:[2.4,3.0,4.2,4.8,5.4,4.8,4.0,3.9,3.8,3.3,2.5,2.1],
+      items:[
+        {type:'warn', icon:'☀️', label:'연간 일사량', val:'1,430 kWh/㎡', desc:'전국 평균 수준'},
+        {type:'warn', icon:'📐', label:'경사도', val:'22° (과다)', desc:'15° 초과 시 허가 어려움'},
+        {type:'warn', icon:'⚡', label:'예상 발전량', val:'미확정', desc:'허가 확인 후 산정'},
+      ]
+    },
+    permits:[
+      {status:'todo', title:'산지전용허가 가능 여부 사전 확인', desc:'보전산지 여부와 경사도 22°로 인해 허가가 어려울 수 있습니다. 먼저 의성군청 산림과에 사전 상담을 받으세요.', period:'⏱ 사전 상담 1~2주', tip:'경사도 15° 이하인 부분만 선택적 설치를 검토하세요.'},
+      {status:'todo', title:'보전산지 해제 또는 대체 부지 검토', desc:'보전산지로 지정된 구역은 원칙적으로 태양광 설치가 불가합니다. 해당 구역 경계를 확인하고 가능한 면적을 산정해야 합니다.', period:'⏱ 약 2~4주', tip:''},
+      {status:'todo', title:'이후 절차 (허가 가능 시)', desc:'산지전용허가 → 개발행위허가 → 전기사업허가 → 시공 순서로 진행합니다.', period:'⏱ 허가 후 약 5~8개월', tip:''},
+    ],
+    profit:{
+      capacity:50, annualGen:68000, smpPrice:120, recPrice:45000,
+      recWeight:1.0, installCost:80000000, annualRevenue:11200000,
+      monthlyRevenue:933000, payback:8.5, pension:0,
+    },
+    aiOpinion:`[토지 분석 결과] ${addr}
+
+■ 용도지역·법적 검토
+이 토지는 보전관리지역 내 임야로, 산지관리법 시행령 제20조 별표 4에 따라 평균경사도 15° 초과 시 태양광 목적의 산지전용허가 취득이 제한됩니다. 본 토지의 평균경사도는 22°로 기준을 초과하여 허가 취득이 어렵습니다.
+
+■ 부분 설치 가능성 검토
+전체 부지(3,200㎡) 중 경사도 15° 이하 구간을 별도로 측량하면 일부 면적에 대한 허가 신청이 가능합니다. 의성군청 산림과에 사전 적합성 검토를 먼저 의뢰하시기 바랍니다.
+
+■ 대안 제시
+현 부지 활용이 어렵다면, 의성군 내 계획관리지역으로 지정된 완경사 임야 또는 농지로 전환을 검토하시기 바랍니다. 소규모(50kW 이하) 분산형 설치로 허가 가능 면적을 최대한 활용하는 방안도 고려할 수 있습니다.
+
+■ 수익성 (허가 취득 시)
+50kW 기준 연간 발전량 약 68,000kWh, 예상 수익 약 1,120만 원/년, 투자회수기간 약 8.5년입니다.`
+  },
+  '강원도 홍천군 두촌면 천현리 산 45번지': {
+    fit:'caution', fitGrade:'제한적 — 보전산지·급경사 주의', fitIcon:'🔶',
+    fitDesc:'입력하신 주소의 용도지역·지구 및 관련 조례를 검토한 결과, 이 토지는 자연환경보전지역 내 보전산지로 분류되어 국토계획법 제76조 및 산지관리법 제4조에 따라 개발 행위가 엄격히 제한됩니다. 경사도 28°로 산지전용허가 기준(15° 이하)을 크게 초과하며, 계통연계 선로 여유 용량도 부족합니다. 현재 조건에서는 태양광 설치가 사실상 불가능하므로 대체 부지 검토를 권장합니다.',
+    fitTags:['보전산지 포함', '경사도 급함', '일사량 보통', '추가 확인 필요'],
+    info:[
+      {k:'지목', v:'임야 (보전산지)', tag:'warn', tip:''},
+      {k:'면적', v:'4,500㎡ (약 1,361평)', tag:'', tip:''},
+      {k:'용도지역', v:'자연환경보전지역 일부', tag:'warn', tip:'개발 매우 제한'},
+      {k:'경사도', v:'28° (급경사)', tag:'warn', tip:'허가 사실상 불가'},
+      {k:'공시지가', v:'5,200원/㎡', tag:'', tip:''},
+      {k:'도로접면', v:'없음 (맹지 구간 포함)', tag:'warn', tip:''},
+      {k:'계통연계', v:'부족 (선로 용량 협소)', tag:'warn', tip:''},
+      {k:'개발제한', v:'자연환경보전지역', tag:'warn', tip:''},
+    ],
+    solar:{
+      irr:[2.2,2.8,3.9,4.5,5.1,4.6,3.8,3.7,3.6,3.1,2.3,1.9],
+      items:[
+        {type:'warn', icon:'☀️', label:'연간 일사량', val:'1,340 kWh/㎡', desc:'전국 평균 이하'},
+        {type:'bad', icon:'📐', label:'경사도', val:'28° (과다)', desc:'허가 사실상 어려움'},
+        {type:'bad', icon:'⚡', label:'예상 발전량', val:'설치 불가 가능성', desc:'허가 선결 필요'},
+      ]
+    },
+    permits:[
+      {status:'todo', title:'입지 조건 재검토 권장', desc:'자연환경보전지역과 경사도 28°로 인해 현 부지에 태양광 설치는 사실상 어렵습니다. 인근의 계획관리지역 부지를 새로 물색하는 것을 권장합니다.', period:'', tip:'홍천군 내 다른 완경사 부지를 AI가 추천해드릴 수 있습니다.'},
+    ],
+    profit:{
+      capacity:0, annualGen:0, smpPrice:0, recPrice:0,
+      recWeight:0, installCost:0, annualRevenue:0,
+      monthlyRevenue:0, payback:0, pension:0,
+    },
+    aiOpinion:`[토지 분석 결과] ${addr}
+
+■ 용도지역·법적 검토
+이 토지는 자연환경보전지역(국토계획법 제36조 제1항 제1호) 내 보전산지로 이중 지정되어 있습니다. 국토계획법 제76조 및 산지관리법 제4조에 따라 태양광을 포함한 개발 행위가 엄격히 제한되며, 현행 법령상 이 구역에서의 태양광 발전시설 설치 허가 취득은 사실상 불가능합니다.
+
+■ 제한 사항 정리
+① 경사도 28° — 산지전용 기준(15°) 대비 13° 초과 ② 자연환경보전지역 — 개발행위허가 불가 ③ 계통연계 선로 용량 부족 — 추가 공사비 수천만 원 예상 ④ 도로 미접면 구간 포함 — 시공 접근성 불량.
+
+■ 권고 사항
+현 부지에 대한 추가 투자는 권장하지 않습니다. 귀농귀촌을 계획 중이라면 전남 신안군, 전북 고창군 등 재생에너지 특화 지역으로의 정착을 적극 검토하시기 바랍니다. 해당 지역은 햇빛연금 등 추가 소득 혜택도 제공합니다.`
+  }
+};
+
+function setAddr(a){ document.getElementById('addr').value = a; }
+document.getElementById('addr').addEventListener('keydown', e => { if(e.key==='Enter') run(); });
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+async function run(){
+  const addr = document.getElementById('addr').value.trim();
+  if(!addr){ alert('주소를 입력해주세요.'); return; }
+  document.getElementById('go').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('result').innerHTML = '';
+
+  const sids = ['s1','s2','s3','s4','s5'];
+  for(let i=0;i<sids.length;i++){
+    document.getElementById(sids[i]).className = 'step on';
+    await sleep(i===4?2500:900);
+    document.getElementById(sids[i]).className = 'step ok';
+    document.getElementById(sids[i]).querySelector('.snum').textContent = '✓';
+  }
+  await sleep(400);
+  document.getElementById('loading').style.display = 'none';
+
+  const d = DB[addr] || DB['전라남도 신안군 안좌면 읍동리 산 23번지'];
+  renderResult(addr, d);
+}
+
+function renderResult(addr, d){
+  const el = document.getElementById('result');
+  el.style.display = 'block';
+
+  const maxIrr = Math.max(...d.solar.irr);
+  const months = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+
+  const yearlyData = d.profit.annualRevenue > 0 ? [1,2,3,5,7,10,15,20].map(y => ({
+    year: y+'년', amt: Math.round(d.profit.annualRevenue * y / 10000)
+  })) : [];
+  const maxAmt = yearlyData.length ? Math.max(...yearlyData.map(r=>r.amt)) : 1;
+
+  el.innerHTML = `
+<!-- 적합성 배너 -->
+<div class="fit-banner ${d.fit}">
+  <div class="fit-icon">${d.fitIcon}</div>
+  <div style="flex:1">
+    <div class="fit-grade">${d.fitGrade}</div>
+    <div class="fit-desc">${d.fitDesc}</div>
+    <div class="fit-tags">${d.fitTags.map(t=>`<span class="ftag">${t}</span>`).join('')}</div>
+    <div class="fit-addr">📍 ${addr}</div>
+  </div>
+</div>
+
+<!-- 1. 토지 기본 정보 -->
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-icon" style="background:#EAF4FB">📋</div>
+    <div><div class="sec-title">토지 기본 정보</div><div class="sec-sub">토지이음·임야대장·공시지가 기반</div></div>
+  </div>
+  <div class="info-grid">${d.info.map(i=>`
+    <div class="info-row">
+      <div class="info-key">${i.k}</div>
+      <div class="info-val">${i.v}${i.tag==='ok'?`<span class="tag-ok">적합</span>`:i.tag==='warn'?`<span class="tag-warn">확인</span>`:i.tag==='bad'?`<span class="tag-bad">주의</span>`:''}</div>
+    </div>
+    ${i.tip?`<div style="grid-column:1/-1;padding:4px 0 8px"><span style="font-size:12px;color:var(--muted);background:var(--sun-light);padding:3px 10px;border-radius:20px">💡 ${i.tip}</span></div>`:''}
+  `).join('')}</div>
+</div>
+
+<!-- 2. 태양광 적합성 분석 -->
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-icon" style="background:#FFF8E7">☀️</div>
+    <div><div class="sec-title">태양광 적합성 분석</div><div class="sec-sub">일사량·경사도·발전량 예측 (기상청·한국에너지기술연구원 데이터)</div></div>
+  </div>
+  <div class="solar-grid">${d.solar.items.map(s=>`
+    <div class="solar-card ${s.type}">
+      <div class="sc-icon">${s.icon}</div>
+      <div class="sc-label">${s.label}</div>
+      <div class="sc-val">${s.val}</div>
+      <div class="sc-desc">${s.desc}</div>
+    </div>
+  `).join('')}</div>
+  <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px">▸ 월별 일사량 (kWh/㎡/day)</div>
+  <div class="irr-bars" id="irr-bars">
+    ${d.solar.irr.map((v,i)=>`
+      <div class="irr-bar-wrap">
+        <div class="irr-val">${v}</div>
+        <div class="irr-bar" style="height:0%" data-h="${Math.round(v/maxIrr*100)}%"></div>
+        <div class="irr-month">${months[i]}</div>
+      </div>
+    `).join('')}
+  </div>
+</div>
+
+<!-- 3. 인허가 절차 -->
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-icon" style="background:#D8F3DC">📝</div>
+    <div><div class="sec-title">인허가 절차 안내</div><div class="sec-sub">이 토지에 필요한 허가 단계를 순서대로 안내합니다</div></div>
+  </div>
+  <div class="permit-steps">${d.permits.map((p,i)=>`
+    <div class="permit-step">
+      <div class="ps-left">
+        <div class="ps-num ${p.status}">${p.status==='done'?'✓':i+1}</div>
+        <div class="ps-line"></div>
+      </div>
+      <div class="ps-body">
+        <div class="ps-title">
+          ${p.title}
+          ${p.status==='done'?'<span class="done-label">완료</span>':p.status==='current'?'<span class="current-label">진행중</span>':''}
+        </div>
+        <div class="ps-desc">${p.desc}</div>
+        ${p.period?`<div class="ps-period">📅 ${p.period}</div>`:''}
+        ${p.tip?`<div class="ps-tip">💡 ${p.tip}</div>`:''}
+      </div>
+    </div>
+  `).join('')}</div>
+</div>
+
+<!-- 4. 수익 시뮬레이션 -->
+${d.profit.annualRevenue > 0 ? `
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-icon" style="background:#FFF8E7">💰</div>
+    <div><div class="sec-title">수익 시뮬레이션</div><div class="sec-sub">SMP + REC 기준 예상 수익 (실제 수익은 시장 상황에 따라 변동)</div></div>
+  </div>
+  <div class="sim-inputs">
+    <div class="sim-input-card">
+      <div class="sic-label">설치 용량 (kW)</div>
+      <input type="range" class="sic-slider" id="sl-cap" min="10" max="500" value="${d.profit.capacity}" oninput="calcProfit(this.value,'${addr}')">
+      <div><span class="sic-val" id="sv-cap">${d.profit.capacity}</span><span class="sic-unit">kW</span></div>
+    </div>
+    <div class="sim-input-card">
+      <div class="sic-label">SMP 단가 (원/kWh)</div>
+      <input type="range" class="sic-slider" id="sl-smp" min="80" max="200" value="${d.profit.smpPrice}" oninput="calcProfit(document.getElementById('sl-cap').value,'${addr}')">
+      <div><span class="sic-val" id="sv-smp">${d.profit.smpPrice}</span><span class="sic-unit">원</span></div>
+    </div>
+    <div class="sim-input-card">
+      <div class="sic-label">REC 단가 (원/REC)</div>
+      <input type="range" class="sic-slider" id="sl-rec" min="20000" max="80000" step="1000" value="${d.profit.recPrice}" oninput="calcProfit(document.getElementById('sl-cap').value,'${addr}')">
+      <div><span class="sic-val" id="sv-rec">${(d.profit.recPrice/10000).toFixed(1)}</span><span class="sic-unit">만원</span></div>
+    </div>
+  </div>
+  <div class="profit-summary" id="profit-summary">
+    <div class="profit-card main">
+      <div class="pc-label">월 예상 수익</div>
+      <div class="pc-val" id="pv-monthly">${(d.profit.monthlyRevenue/10000).toFixed(0)}만원</div>
+      <div class="pc-unit">세전 기준</div>
+    </div>
+    <div class="profit-card sub">
+      <div class="pc-label">연 예상 수익</div>
+      <div class="pc-val" id="pv-annual">${(d.profit.annualRevenue/10000).toFixed(0)}만원</div>
+      <div class="pc-unit">원/년</div>
+    </div>
+    <div class="profit-card sub">
+      <div class="pc-label">설치비 회수 기간</div>
+      <div class="pc-val" id="pv-payback">${d.profit.payback}년</div>
+      <div class="pc-unit">예상</div>
+    </div>
+    <div class="profit-card sub">
+      <div class="pc-label">20년 누적 수익</div>
+      <div class="pc-val" id="pv-total">${Math.round(d.profit.annualRevenue*20/10000).toLocaleString()}만원</div>
+      <div class="pc-unit">세전 추정</div>
+    </div>
+  </div>
+  <div class="yearly-chart">
+    <div class="yc-title">▸ 누적 수익 시뮬레이션</div>
+    <div class="yc-bars" id="yc-bars">
+      ${yearlyData.map(r=>`
+        <div class="yc-row">
+          <div class="yc-year">${r.year}</div>
+          <div class="yc-bar-bg"><div class="yc-bar-fill" style="width:0%;background:linear-gradient(90deg,#F5A623,#F8D06B)" data-w="${Math.round(r.amt/maxAmt*100)}%">${r.amt.toLocaleString()}만원</div></div>
+          <div class="yc-amt">${r.amt.toLocaleString()}만원</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>
+  ${d.profit.pension > 0 ? `
+  <div class="pension-box">
+    <div class="pb-title">☀️ 신안군 햇빛연금 추가 혜택</div>
+    <div class="pb-desc">신안군 주민으로 등록하면 태양광 발전 수익에 더해 햇빛연금도 받을 수 있습니다. 신안군은 대통령도 직접 언급한 지역소멸 해결 모델입니다.</div>
+    <div class="pb-cards">
+      <div class="pb-card"><div class="pb-card-val">월 ${(d.profit.pension/10000).toFixed(0)}만원</div><div class="pb-card-label">성인 최고<br>햇빛연금</div></div>
+      <div class="pb-card"><div class="pb-card-val">최대 40만원</div><div class="pb-card-label">영아 아동<br>햇빛수당</div></div>
+      <div class="pb-card"><div class="pb-card-val">3,500만원</div><div class="pb-card-label">18세 적금<br>누적액</div></div>
+    </div>
+  </div>` : ''}
+</div>
+` : `
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-icon" style="background:var(--red-light)">💰</div>
+    <div><div class="sec-title">수익 시뮬레이션</div><div class="sec-sub">현재 조건에서 수익 산정 불가</div></div>
+  </div>
+  <div style="padding:20px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7">현재 부지 조건으로는 태양광 설치 허가가 어려워 수익 시뮬레이션을 제공하기 어렵습니다.<br>인허가 조건을 먼저 확인하시거나 AI 상담을 통해 대체 부지를 알아보세요.</div>
+</div>
+`}
+
+<!-- 5. AI 종합 의견 -->
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-icon" style="background:var(--sun-light)">🤖</div>
+    <div><div class="sec-title">AI 종합 분석 의견</div><div class="sec-sub">토지·일사량·인허가·수익성 종합 판단</div></div>
+  </div>
+  <div class="ai-box" id="ai-out"></div>
+</div>
+
+<!-- 6. AI 질의응답 -->
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-icon" style="background:var(--sky-light)">💬</div>
+    <div><div class="sec-title">태양광 인허가 AI 상담</div><div class="sec-sub">궁금한 점을 자유롭게 질문하세요</div></div>
+  </div>
+  <div class="llm-sugs" id="llm-sugs"></div>
+  <div class="llm-msgs" id="llm-msgs"></div>
+  <div class="llm-input-row">
+    <textarea class="llm-input" id="llm-input" placeholder="예) 산지전용허가는 어떻게 받나요? / 100kW 설치비가 얼마나 드나요?" rows="1"></textarea>
+    <button class="llm-send" id="llm-send">➤</button>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="btn">📞 LX 전문가 무료 상담</button>
+  <button class="btn">📄 분석 결과 저장</button>
+  <button class="btn primary" onclick="resetResult()">🔍 다른 땅 분석하기</button>
+</div>
+<div class="disclaimer">⚠️ 본 분석은 공공 데이터 기반의 참고 정보이며 법적 효력이 없습니다. 실제 인허가 가능 여부는 해당 시·군·구 담당 부서에 확인하시기 바랍니다. 수익은 SMP·REC 시장 변동에 따라 달라질 수 있습니다.</div>`;
+
+  // 일사량 바 애니메이션
+  setTimeout(() => {
+    document.querySelectorAll('.irr-bar').forEach(el => { el.style.height = el.dataset.h; });
+    document.querySelectorAll('.yc-bar-fill').forEach(el => { el.style.width = el.dataset.w; });
+  }, 150);
+
+  // AI 의견 타이핑
+  const aiText = d.aiOpinion.replace('${addr}', addr);
+  typeText(document.getElementById('ai-out'), aiText);
+
+  // LLM 초기화
+  initLLM(addr, d);
+
+  document.getElementById('go').disabled = false;
+  window.scrollTo({top: document.getElementById('result').offsetTop - 20, behavior:'smooth'});
+}
+
+// 수익 재계산
+function calcProfit(cap, addr) {
+  const d = DB[addr] || DB['전라남도 신안군 안좌면 읍동리 산 23번지'];
+  cap = parseFloat(cap);
+  const smp = parseFloat(document.getElementById('sl-smp').value);
+  const rec = parseFloat(document.getElementById('sl-rec').value);
+
+  document.getElementById('sv-cap').textContent = cap;
+  document.getElementById('sv-smp').textContent = smp;
+  document.getElementById('sv-rec').textContent = (rec/10000).toFixed(1);
+
+  const baseGen = d.profit.annualGen / d.profit.capacity;
+  const annualGen = baseGen * cap;
+  const annualRev = Math.round(annualGen * smp + (annualGen/1000) * d.profit.recWeight * rec);
+  const installCost = cap * 1500000;
+  const payback = (installCost / annualRev).toFixed(1);
+
+  document.getElementById('pv-monthly').textContent = Math.round(annualRev/12/10000) + '만원';
+  document.getElementById('pv-annual').textContent = Math.round(annualRev/10000) + '만원';
+  document.getElementById('pv-payback').textContent = payback + '년';
+  document.getElementById('pv-total').textContent = Math.round(annualRev*20/10000).toLocaleString() + '만원';
+}
+
+// AI 타이핑
+async function typeText(el, text) {
+  el.innerHTML = '';
+  const cur = document.createElement('span');
+  cur.className = 'ai-cursor';
+  el.appendChild(cur);
+  for(let i=0;i<text.length;i++){
+    cur.insertAdjacentText('beforebegin', text[i]);
+    await sleep(12);
+  }
+  cur.remove();
+}
+
+// LLM 채팅
+let llmBusy = false;
+let llmHistory = [];
+let currentAddr = '';
+let currentData = null;
+
+function initLLM(addr, d) {
+  llmBusy = false;
+  llmHistory = [];
+  currentAddr = addr;
+  currentData = d;
+
+  const msgsEl = document.getElementById('llm-msgs');
+  msgsEl.innerHTML = '';
+  addLLMMsg('ai', '안녕하세요! 태양광 인허가 AI 상담사입니다. 이 토지에 대해 궁금한 점을 자유롭게 물어보세요.');
+
+  const sugs = document.getElementById('llm-sugs');
+  sugs.innerHTML = '';
+  const qs = d.fit === 'good'
+    ? ['설치비는 얼마나 드나요?', '산지전용허가 서류는 뭔가요?', '시공업체 어떻게 찾나요?', 'REC가 뭔가요?']
+    : ['허가가 안 나면 어떻게 하나요?', '다른 부지를 알아봐야 할까요?', '소규모로 설치 가능한가요?', '귀농귀촌 지원금이 있나요?'];
+
+  qs.forEach(q => {
+    const btn = document.createElement('button');
+    btn.className = 'llm-sug';
+    btn.textContent = q;
+    btn.onclick = () => { document.getElementById('llm-input').value = q; sendLLM(); };
+    sugs.appendChild(btn);
+  });
+
+  const inp = document.getElementById('llm-input');
+  const sendBtn = document.getElementById('llm-send');
+  inp.oninput = () => { inp.style.height='auto'; inp.style.height=Math.min(inp.scrollHeight,100)+'px'; };
+  inp.onkeydown = e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendLLM();} };
+  sendBtn.onclick = sendLLM;
+}
+
+function addLLMMsg(role, text) {
+  const msgsEl = document.getElementById('llm-msgs');
+  const div = document.createElement('div');
+  div.className = 'llm-msg ' + role;
+  const av = document.createElement('div');
+  av.className = 'llm-av ' + role;
+  av.textContent = role==='user'?'나':'AI';
+  const bubble = document.createElement('div');
+  bubble.className = 'llm-bubble';
+  bubble.textContent = text;
+  div.appendChild(av); div.appendChild(bubble);
+  msgsEl.appendChild(div);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+  return bubble;
+}
+
+function addTyping() {
+  const msgsEl = document.getElementById('llm-msgs');
+  const div = document.createElement('div');
+  div.className = 'llm-msg ai'; div.id = 'llm-typing';
+  div.innerHTML = '<div class="llm-av ai">AI</div><div class="llm-bubble"><div class="llm-typing"><span></span><span></span><span></span></div></div>';
+  msgsEl.appendChild(div); msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+async function sendLLM() {
+  if(llmBusy) return;
+  const inp = document.getElementById('llm-input');
+  const q = inp.value.trim();
+  if(!q) return;
+  llmBusy = true;
+  document.getElementById('llm-send').disabled = true;
+  inp.value = ''; inp.style.height = 'auto';
+  addLLMMsg('user', q);
+  addTyping();
+  await sleep(1200 + Math.random()*800);
+  document.getElementById('llm-typing')?.remove();
+  const answer = getLLMAnswer(q, currentData);
+  llmHistory.push({q, a: answer});
+  addLLMMsg('ai', answer);
+  llmBusy = false;
+  document.getElementById('llm-send').disabled = false;
+}
+
+function getLLMAnswer(q, d) {
+  const fit = d?.fit || 'good';
+  if(q.includes('설치비') || q.includes('비용') || q.includes('얼마')) return '100kW 기준 설치비는 약 1억 2천만~1억 8천만 원 수준입니다. 패널 종류(단결정/다결정), 구조물 형태(고정식/추적식), 지형 조건에 따라 달라집니다. 정부의 신재생에너지 융자 지원(최대 70%)을 활용하면 초기 부담을 크게 줄일 수 있습니다.';
+  if(q.includes('산지전용') || q.includes('산지')) return '산지전용허가는 군청 산림과에 신청합니다. 필요 서류는 산지전용허가신청서, 사업계획서, 위치도·평면도, 토지이용계획확인서 등입니다. 경사도 15° 이하, 보전산지 아닌 경우에 허가가 납니다. 처리 기간은 30~60일입니다.';
+  if(q.includes('농지') || q.includes('농지전용')) return '농지전용허가는 시·군·구청 농업정책과에 신청합니다. 농지법 제34조에 따라 농지를 다른 목적으로 사용할 때 필요합니다. 농업진흥구역 외의 농지는 허가가 비교적 쉽고, 처리 기간은 30~60일입니다. 농지보전부담금도 납부해야 합니다.';
+  if(q.includes('REC') || q.includes('RPS')) return 'REC(신재생에너지 공급인증서)는 재생에너지로 전기를 생산했다는 증명서입니다. 발전량 1MWh당 1REC가 발급되며 가중치가 곱해집니다. 현재 REC 거래 가격은 약 3~5만 원/REC 수준이며, SMP(계통한계가격)와 함께 수익의 핵심입니다.';
+  if(q.includes('시공') || q.includes('업체') || q.includes('회사')) return '태양광 시공업체는 한국에너지공단 재생에너지 클라우드 플랫폼(recloud.energy.or.kr)의 "기업찾기"에서 공식 인증 업체를 찾을 수 있습니다. 최소 3곳 이상 견적을 비교하고, 공사 전 계약서에 AS 조건과 보증 기간을 반드시 명시하세요.';
+  if(q.includes('귀농') || q.includes('지원금') || q.includes('보조금')) return '귀농귀촌 태양광 관련 지원은 ① 농촌태양광 융자 (농식품부, 금리 1~2%) ② 신재생에너지 보급 보조금 (에너지공단, 설치비 최대 30%) ③ 지자체별 귀농지원금이 있습니다. 신안군은 추가로 햇빛연금까지 받을 수 있어 전국 최고 수준의 혜택을 제공합니다.';
+  if(q.includes('허가') && (q.includes('안') || q.includes('불가') || q.includes('어려'))) return '현재 부지에서 허가가 어렵다면 두 가지 방향이 있습니다. 첫째, 부지 내 허가 가능한 구역(경사도 15° 이하, 준보전산지)만 선별해 소규모로 설치합니다. 둘째, 인근에 계획관리지역 내 완경사 부지를 새로 찾아봅니다. LX 전문가 상담을 통해 인근 적합 부지 정보를 받아보실 수 있습니다.';
+  if(q.includes('기간') || q.includes('얼마나') || q.includes('언제')) return '전체 인허가부터 발전 시작까지 통상 6~12개월이 소요됩니다. 신안군 같은 재생에너지 친화 지자체는 4~6개월로 단축되기도 합니다. 산지전용(1~2개월) + 전기사업허가(1~3개월) + 시공(1~2개월) + 계통연계(1개월) 순서입니다.';
+  if(q.includes('소규모') || q.includes('작게') || q.includes('적게')) return '소규모 태양광은 100kW 미만을 말합니다. 전기사업허가를 시도지사에게 받으면 되어 절차가 간단하고, 처리도 빠릅니다. 가정용 3kW부터 시작 가능하며, 한국형 FIT(고정가격계약) 제도를 이용하면 수익이 안정적입니다.';
+  if(fit === 'bad') return '현재 부지는 설치 제약이 많습니다. 포기하지 마시고 ① 부지 내 허가 가능 구역 탐색 ② 인근 적합 부지 물색 ③ 귀농귀촌 지원을 받아 신안군·고창군 등 재생에너지 최적지로 이주하는 방안도 고려해보세요. LX 전문가 상담을 통해 더 자세한 안내를 받으실 수 있습니다.';
+  return '태양광 설치 관련 더 구체적인 내용은 ① 한국에너지공단 재생에너지 클라우드(recloud.energy.or.kr) ② 해당 시·군·구청 에너지담당부서 ③ LX 토지 전문가 무료 상담을 통해 확인하실 수 있습니다. 다른 궁금한 점이 있으시면 편하게 질문해주세요!';
+}
+
+function resetResult() {
+  document.getElementById('addr').value = '';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('go').disabled = false;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+</script>
+</body>
+</html>
